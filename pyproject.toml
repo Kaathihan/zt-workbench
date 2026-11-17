@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zt-workbench"
+version = "0.1.0"
+description = "Zero-Trust Incident & Offboarding Workbench with human-in-the-loop approval gates and tamper-evident SQLite audit logs."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+zt-workbench = "zt_workbench.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+zt_workbench = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

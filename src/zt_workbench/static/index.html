@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>zt-workbench — Zero-Trust Incident &amp; Offboarding Workbench</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">ZT</div>
+      <div>
+        <h1>zt-workbench</h1>
+        <p class="subtitle">Zero-Trust Incident, Offboarding &amp; DNS Cutover Workbench</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div id="audit-badge" class="audit-badge audit-unknown">Checking Audit Chain...</div>
+      <button id="btn-verify-audit" class="btn btn-secondary" type="button">Verify Chain</button>
+      <button id="btn-new-run" class="btn btn-primary" type="button">+ New Workflow Run</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>Workflow Runs</h2>
+        <select id="status-filter" aria-label="Filter runs by status">
+          <option value="">All Statuses</option>
+          <option value="awaiting_approval">Awaiting Approval</option>
+          <option value="in_progress">In Progress</option>
+          <option value="completed">Completed</option>
+          <option value="aborted">Aborted</option>
+        </select>
+      </div>
+      <div id="runs-list" class="runs-list"></div>
+    </aside>
+
+    <section class="workspace">
+      <div id="empty-state" class="card empty-state">
+        <h2>Select or Launch a Workflow Run</h2>
+        <p>Choose an active incident, offboarding, or DNS cutover run from the left panel, or start a new guided playbook.</p>
+      </div>
+
+      <div id="run-detail" class="hidden">
+        <div class="card run-header-card">
+          <div class="run-header-top">
+            <div>
+              <div class="run-id-row">
+                <span id="detail-run-id" class="mono-tag"></span>
+                <span id="detail-status" class="status-pill"></span>
+              </div>
+              <h2 id="detail-playbook-title"></h2>
+              <p id="detail-target" class="target-line"></p>
+            </div>
+            <div class="export-actions">
+              <a id="btn-export-md" class="btn btn-secondary" href="#">Export Markdown</a>
+              <a id="btn-export-html" class="btn btn-secondary" href="#">Export HTML</a>
+            </div>
+          </div>
+          <div class="run-meta-grid">
+            <div><span class="meta-label">Ticket Ref</span><span id="detail-ticket">—</span></div>
+            <div><span class="meta-label">Initiated By</span><span id="detail-initiator">—</span></div>
+            <div><span class="meta-label">Created</span><span id="detail-created">—</span></div>
+            <div><span class="meta-label">Completed</span><span id="detail-completed">—</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">
+            <h3>Guided Playbook Checklist</h3>
+            <span id="detail-progress" class="meta-label"></span>
+          </div>
+          <div id="steps-container" class="steps-container"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">
+            <h3>Immutable Hash-Chained Audit Log</h3>
+            <span class="meta-label">SHA-256 (prev_hash &rarr; entry_hash)</span>
+          </div>
+          <div class="table-wrap">
+            <table class="audit-table">
+              <thead>
+                <tr>
+                  <th>Seq</th>
+                  <th>Timestamp</th>
+                  <th>Actor</th>
+                  <th>Action</th>
+                  <th>Step</th>
+                  <th>Hash Chain</th>
+                </tr>
+              </thead>
+              <tbody id="audit-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="new-run-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-content card">
+      <div class="section-header">
+        <h2 id="modal-title">Launch Guided Playbook</h2>
+        <button id="btn-close-modal" class="btn btn-secondary btn-sm" type="button">Close</button>
+      </div>
+      <form id="new-run-form" class="form-stack">
+        <label>
+          <span>Playbook</span>
+          <select id="input-playbook" required></select>
+        </label>
+        <p id="playbook-summary" class="helper-text"></p>
+        <label>
+          <span>Target (User, Host, or Domain)</span>
+          <input id="input-target" type="text" placeholder="e.g. alex.rivera@acme-corp.example or wkst-eng-042" required />
+        </label>
+        <label>
+          <span>Initiated By (Operator)</span>
+          <input id="input-initiator" type="text" placeholder="e.g. secops@acme-corp.example" required />
+        </label>
+        <label>
+          <span>Ticket / Change Reference</span>
+          <input id="input-ticket" type="text" placeholder="e.g. SEC-2048 or HR-5102" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-modal" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Start Workflow Run</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
