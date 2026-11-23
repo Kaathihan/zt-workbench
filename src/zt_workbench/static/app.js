@@ -58,12 +58,35 @@ async function api(url, options = {}) {
   return data;
 }
 
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "className") {
+      node.className = v;
+    } else if (k === "textContent") {
+      node.textContent = v;
+    } else if (k === "value") {
+      node.value = v;
+    } else if (k === "dataset" && typeof v === "object") {
+      for (const [dk, dv] of Object.entries(v)) {
+        node.dataset[dk] = dv;
+      }
+    } else if (k.startsWith("on") && typeof v === "function") {
+      node.addEventListener(k.slice(2).toLowerCase(), v);
+    } else {
+      node.setAttribute(k, String(v));
+    }
+  }
+  for (const child of children) {
+    if (child === null || child === undefined || child === false) continue;
+    if (typeof child === "string" || typeof child === "number") {
+      node.appendChild(document.createTextNode(String(child)));
+    } else {
+      node.appendChild(child);
+    }
+  }
+  return node;
 }
 
 function formatStatus(status) {
@@ -92,9 +115,9 @@ async function verifyAuditChain(announce = false) {
 async function loadPlaybooks() {
   const data = await api("/api/playbooks");
   state.playbooks = data.playbooks || [];
-  els.inputPlaybook.innerHTML = state.playbooks
-    .map((pb) => `<option value="${escapeHtml(pb.playbook_id)}">${escapeHtml(pb.title)}</option>`)
-    .join("");
+  els.inputPlaybook.replaceChildren(
+    ...state.playbooks.map((pb) => el("option", { value: pb.playbook_id }, pb.title))
+  );
   updatePlaybookSummary();
 }
 
@@ -128,28 +151,32 @@ async function loadRuns() {
 
 function renderRunsList() {
   if (state.runs.length === 0) {
-    els.runsList.innerHTML = `<div class="card empty-state">No workflow runs match this filter.</div>`;
+    els.runsList.replaceChildren(
+      el("div", { className: "card empty-state" }, "No workflow runs match this filter.")
+    );
     return;
   }
-  els.runsList.innerHTML = state.runs
-    .map((run) => {
+  els.runsList.replaceChildren(
+    ...state.runs.map((run) => {
       const activeClass = run.id === state.selectedRunId ? "active" : "";
-      return `
-        <div class="run-card ${activeClass}" data-run-id="${escapeHtml(run.id)}">
-          <div class="run-card-top">
-            <span class="mono-tag">${escapeHtml(run.id)}</span>
-            <span class="status-pill status-${escapeHtml(run.status)}">${escapeHtml(formatStatus(run.status))}</span>
-          </div>
-          <div class="run-card-title">${escapeHtml(run.playbook_title)}</div>
-          <div class="run-card-target">${escapeHtml(run.target)}</div>
-        </div>
-      `;
+      return el(
+        "div",
+        {
+          className: `run-card ${activeClass}`.trim(),
+          dataset: { runId: run.id },
+          onClick: () => selectRun(run.id),
+        },
+        el(
+          "div",
+          { className: "run-card-top" },
+          el("span", { className: "mono-tag" }, run.id),
+          el("span", { className: `status-pill status-${run.status}` }, formatStatus(run.status))
+        ),
+        el("div", { className: "run-card-title" }, run.playbook_title),
+        el("div", { className: "run-card-target" }, run.target)
+      );
     })
-    .join("");
-
-  els.runsList.querySelectorAll(".run-card").forEach((card) => {
-    card.addEventListener("click", () => selectRun(card.dataset.runId));
-  });
+  );
 }
 
 async function selectRun(runId) {
@@ -186,8 +213,8 @@ function renderRunDetail(run, auditEntries) {
   const firstPendingIdx = run.steps.findIndex((s) => s.status !== "completed");
   const isTerminal = run.status === "completed" || run.status === "aborted";
 
-  els.stepsContainer.innerHTML = run.steps
-    .map((step, idx) => {
+  els.stepsContainer.replaceChildren(
+    ...run.steps.map((step, idx) => {
       const isCurrent = !isTerminal && idx === firstPendingIdx;
       const cardClasses = ["step-card"];
       if (step.status === "completed") cardClasses.push("step-done");
@@ -196,131 +223,176 @@ function renderRunDetail(run, auditEntries) {
         cardClasses.push("step-gate");
       }
 
-      let metaHtml = "";
+      let metaNode = null;
       if (step.operator || step.notes || step.approved_by) {
-        const parts = [];
-        if (step.operator) parts.push(`<strong>Operator:</strong> ${escapeHtml(step.operator)}`);
+        const metaChildren = [];
+        const addMeta = (label, value) => {
+          if (metaChildren.length > 0) {
+            metaChildren.push(" \u00b7 ");
+          }
+          metaChildren.push(el("strong", {}, label), ` ${value}`);
+        };
+        if (step.operator) addMeta("Operator:", step.operator);
         if (step.approved_by) {
-          parts.push(
-            `<strong>Approved By:</strong> ${escapeHtml(step.approved_by)} (${escapeHtml(step.approval_reason || "")})`
-          );
+          addMeta("Approved By:", `${step.approved_by} (${step.approval_reason || ""})`);
         }
-        if (step.notes) parts.push(`<strong>Notes:</strong> ${escapeHtml(step.notes)}`);
-        metaHtml = `<div class="step-audit-note">${parts.join(" &middot; ")}</div>`;
+        if (step.notes) addMeta("Notes:", step.notes);
+        metaNode = el("div", { className: "step-audit-note" }, ...metaChildren);
       }
 
-      let actionHtml = "";
+      let actionNode = null;
       if (isCurrent && step.status === "pending") {
         const btnLabel = step.requires_approval ? "Request Approval Gate" : "Execute Step";
-        actionHtml = `
-          <div class="step-actions">
-            <input type="text" class="js-operator" placeholder="Operator (e.g. secops@acme.example)" value="${escapeHtml(run.initiated_by)}" />
-            <input type="text" class="js-notes" placeholder="Execution notes (optional)" />
-            <button type="button" class="btn btn-primary js-exec-btn" data-step-id="${escapeHtml(step.step_id)}">${btnLabel}</button>
-          </div>
-        `;
+        const opInput = el("input", {
+          type: "text",
+          className: "js-operator",
+          placeholder: "Operator (e.g. secops@acme.example)",
+          value: run.initiated_by,
+        });
+        const notesInput = el("input", {
+          type: "text",
+          className: "js-notes",
+          placeholder: "Execution notes (optional)",
+        });
+        const execBtn = el(
+          "button",
+          {
+            type: "button",
+            className: "btn btn-primary js-exec-btn",
+            onClick: async () => {
+              try {
+                await api(
+                  `/api/runs/${encodeURIComponent(run.id)}/steps/${encodeURIComponent(step.step_id)}/execute`,
+                  {
+                    method: "POST",
+                    body: JSON.stringify({
+                      operator: opInput.value.trim(),
+                      notes: notesInput.value.trim(),
+                    }),
+                  }
+                );
+                showToast("Step updated.");
+                await loadRuns();
+              } catch (err) {
+                showToast(err.message, true);
+              }
+            },
+          },
+          btnLabel
+        );
+        actionNode = el("div", { className: "step-actions" }, opInput, notesInput, execBtn);
       } else if (isCurrent && step.status === "awaiting_approval") {
-        actionHtml = `
-          <div class="approval-panel">
-            <div class="approval-panel-title">HUMAN-IN-THE-LOOP APPROVAL GATE REQUIRED</div>
-            <div class="approval-inputs">
-              <input type="text" class="js-approver" placeholder="Approving Operator (e.g. secops-lead@acme.example)" />
-              <input type="text" class="js-reason" placeholder="Explicit justification / ticket verification reason" />
-            </div>
-            <div class="step-actions">
-              <button type="button" class="btn btn-warn js-approve-btn" data-step-id="${escapeHtml(step.step_id)}">Approve &amp; Execute</button>
-              <button type="button" class="btn btn-danger js-reject-btn" data-step-id="${escapeHtml(step.step_id)}">Reject &amp; Abort Run</button>
-            </div>
-          </div>
-        `;
+        const approverInput = el("input", {
+          type: "text",
+          className: "js-approver",
+          placeholder: "Approving Operator (e.g. secops-lead@acme.example)",
+        });
+        const reasonInput = el("input", {
+          type: "text",
+          className: "js-reason",
+          placeholder: "Explicit justification / ticket verification reason",
+        });
+        const approveBtn = el(
+          "button",
+          {
+            type: "button",
+            className: "btn btn-warn js-approve-btn",
+            onClick: async () => {
+              try {
+                await api(
+                  `/api/runs/${encodeURIComponent(run.id)}/steps/${encodeURIComponent(step.step_id)}/approve`,
+                  {
+                    method: "POST",
+                    body: JSON.stringify({
+                      operator: approverInput.value.trim(),
+                      reason: reasonInput.value.trim(),
+                    }),
+                  }
+                );
+                showToast("Approval gate signed off and executed.");
+                await loadRuns();
+              } catch (err) {
+                showToast(err.message, true);
+              }
+            },
+          },
+          "Approve & Execute"
+        );
+        const rejectBtn = el(
+          "button",
+          {
+            type: "button",
+            className: "btn btn-danger js-reject-btn",
+            onClick: async () => {
+              try {
+                await api(
+                  `/api/runs/${encodeURIComponent(run.id)}/steps/${encodeURIComponent(step.step_id)}/reject`,
+                  {
+                    method: "POST",
+                    body: JSON.stringify({
+                      operator: approverInput.value.trim(),
+                      reason: reasonInput.value.trim(),
+                    }),
+                  }
+                );
+                showToast("Step rejected and run aborted.");
+                await loadRuns();
+              } catch (err) {
+                showToast(err.message, true);
+              }
+            },
+          },
+          "Reject & Abort Run"
+        );
+        actionNode = el(
+          "div",
+          { className: "approval-panel" },
+          el("div", { className: "approval-panel-title" }, "HUMAN-IN-THE-LOOP APPROVAL GATE REQUIRED"),
+          el("div", { className: "approval-inputs" }, approverInput, reasonInput),
+          el("div", { className: "step-actions" }, approveBtn, rejectBtn)
+        );
       }
 
-      return `
-        <div class="${cardClasses.join(" ")}">
-          <div class="step-top">
-            <div class="step-title-row">
-              <span class="step-num">#${step.step_index + 1}</span>
-              <span class="step-title">${escapeHtml(step.title)}</span>
-              ${step.requires_approval ? '<span class="gate-badge">Approval Gate</span>' : ""}
-            </div>
-            <span class="status-pill status-${escapeHtml(step.status)}">${escapeHtml(formatStatus(step.status))}</span>
-          </div>
-          <p class="step-desc">${escapeHtml(step.description)}</p>
-          ${metaHtml}
-          ${actionHtml}
-        </div>
-      `;
+      return el(
+        "div",
+        { className: cardClasses.join(" ") },
+        el(
+          "div",
+          { className: "step-top" },
+          el(
+            "div",
+            { className: "step-title-row" },
+            el("span", { className: "step-num" }, `#${step.step_index + 1}`),
+            el("span", { className: "step-title" }, step.title),
+            step.requires_approval ? el("span", { className: "gate-badge" }, "Approval Gate") : null
+          ),
+          el("span", { className: `status-pill status-${step.status}` }, formatStatus(step.status))
+        ),
+        el("p", { className: "step-desc" }, step.description),
+        metaNode,
+        actionNode
+      );
     })
-    .join("");
+  );
 
-  els.stepsContainer.querySelectorAll(".js-exec-btn").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const card = btn.closest(".step-card");
-      const operator = card.querySelector(".js-operator").value.trim();
-      const notes = card.querySelector(".js-notes").value.trim();
-      try {
-        await api(`/api/runs/${encodeURIComponent(run.id)}/steps/${encodeURIComponent(btn.dataset.stepId)}/execute`, {
-          method: "POST",
-          body: JSON.stringify({ operator, notes }),
-        });
-        showToast("Step updated.");
-        await loadRuns();
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    });
-  });
-
-  els.stepsContainer.querySelectorAll(".js-approve-btn").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const card = btn.closest(".step-card");
-      const operator = card.querySelector(".js-approver").value.trim();
-      const reason = card.querySelector(".js-reason").value.trim();
-      try {
-        await api(`/api/runs/${encodeURIComponent(run.id)}/steps/${encodeURIComponent(btn.dataset.stepId)}/approve`, {
-          method: "POST",
-          body: JSON.stringify({ operator, reason }),
-        });
-        showToast("Approval gate signed off and executed.");
-        await loadRuns();
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    });
-  });
-
-  els.stepsContainer.querySelectorAll(".js-reject-btn").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const card = btn.closest(".step-card");
-      const operator = card.querySelector(".js-approver").value.trim();
-      const reason = card.querySelector(".js-reason").value.trim();
-      try {
-        await api(`/api/runs/${encodeURIComponent(run.id)}/steps/${encodeURIComponent(btn.dataset.stepId)}/reject`, {
-          method: "POST",
-          body: JSON.stringify({ operator, reason }),
-        });
-        showToast("Step rejected and run aborted.");
-        await loadRuns();
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    });
-  });
-
-  els.auditTbody.innerHTML = auditEntries
-    .map(
-      (entry) => `
-        <tr>
-          <td>${entry.seq}</td>
-          <td>${escapeHtml(entry.timestamp)}</td>
-          <td>${escapeHtml(entry.actor)}</td>
-          <td><code>${escapeHtml(entry.action)}</code></td>
-          <td>${escapeHtml(entry.step_id || "—")}</td>
-          <td><code>${escapeHtml(entry.prev_hash.slice(0, 8))} &rarr; ${escapeHtml(entry.entry_hash.slice(0, 12))}</code></td>
-        </tr>
-      `
+  els.auditTbody.replaceChildren(
+    ...auditEntries.map((entry) =>
+      el(
+        "tr",
+        {},
+        el("td", {}, String(entry.seq)),
+        el("td", {}, entry.timestamp),
+        el("td", {}, entry.actor),
+        el("td", {}, el("code", {}, entry.action)),
+        el("td", {}, entry.step_id || "—"),
+        el(
+          "td",
+          {},
+          el("code", {}, `${entry.prev_hash.slice(0, 8)} \u2192 ${entry.entry_hash.slice(0, 12)}`)
+        )
+      )
     )
-    .join("");
+  );
 }
 
 function openModal() {

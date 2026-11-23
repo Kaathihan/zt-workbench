@@ -53,3 +53,7 @@ Open `http://127.0.0.1:8095` in your browser.
 ```bash
 .venv/bin/pytest -v
 ```
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for the threat model, security controls, known limits, and private vulnerability reporting.

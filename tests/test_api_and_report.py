@@ -183,3 +183,19 @@ def test_demo_seeding_idempotent_and_cli(tmp_path, capsys) -> None:
         == 0
     )
     assert "jordan.vance@acme-corp.example" in report_file.read_text(encoding="utf-8")
+
+
+def test_security_headers(live_server) -> None:
+    base_url, _ = live_server
+    expected_csp = (
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+    )
+
+    for path in ["/", "/api/health"]:
+        with urllib.request.urlopen(f"{base_url}{path}", timeout=5) as resp:
+            headers = {k.lower(): v for k, v in resp.headers.items()}
+            assert headers.get("content-security-policy") == expected_csp
+            assert headers.get("x-content-type-options") == "nosniff"
+            assert headers.get("x-frame-options") == "DENY"
+            assert headers.get("referrer-policy") == "no-referrer"
