@@ -124,6 +124,16 @@ $ .venv/bin/zt-workbench verify-audit --db workbench.db
 - `zt-workbench verify-audit [--db workbench.db]` — Verify the full SHA-256 audit hash chain (exits non-zero on tamper detection).
 - `zt-workbench export-report --run-id <id> [--format md|html] [--output <path>] [--db workbench.db]` — Export an executive sign-off report.
 
+## Live UI Screenshot
+
+![zt-workbench UI](assets/ui-preview.png)
+
+## Runnable Examples
+
+- [examples/demo.sh](examples/demo.sh) — Executable bash script to seed demo playbook runs, verify the SHA-256 audit chain, and export a Markdown sign-off report.
+- [examples/demo.ps1](examples/demo.ps1) — Windows PowerShell equivalent.
+- [examples/sample-report.md](examples/sample-report.md) — Sample executive sign-off report exported from `OFF-2026-014`.
+
 ## Testing
 
 Install development dependencies and run the test suite:
