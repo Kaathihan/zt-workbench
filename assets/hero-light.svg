@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="280" viewBox="0 0 880 280" role="img" aria-label="zt-workbench light preview">
+  <rect width="880" height="280" rx="12" fill="#ffffff"/>
+  <rect x="20" y="18" width="840" height="244" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
+
+  <!-- Window header bar -->
+  <rect x="20" y="18" width="840" height="38" rx="10" fill="#f6f8fa"/>
+  <line x1="20" y1="56" x2="860" y2="56" stroke="#d0d7de" stroke-width="1"/>
+  <circle cx="42" cy="37" r="5.5" fill="#ff5f56"/>
+  <circle cx="60" cy="37" r="5.5" fill="#ffbd2e"/>
+  <circle cx="78" cy="37" r="5.5" fill="#27c93f"/>
+  <text x="100" y="41" fill="#656d76" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5">zt-workbench — http://127.0.0.1:8095</text>
+
+  <!-- Status badges -->
+  <rect x="498" y="26" width="102" height="22" rx="11" fill="#ffffff" stroke="#0969da" stroke-width="1"/>
+  <text x="549" y="41" text-anchor="middle" fill="#0969da" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600">3 ACTIVE RUNS</text>
+
+  <rect x="610" y="26" width="118" height="22" rx="11" fill="#ffffff" stroke="#1a7f37" stroke-width="1"/>
+  <text x="669" y="41" text-anchor="middle" fill="#1a7f37" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600">AUDIT: 16/16 OK</text>
+
+  <rect x="738" y="26" width="106" height="22" rx="11" fill="#ffffff" stroke="#9a6700" stroke-width="1"/>
+  <text x="791" y="41" text-anchor="middle" fill="#9a6700" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600">HITL GATE: 1</text>
+
+  <!-- CLI & Playbook State -->
+  <text x="42" y="88" fill="#0969da" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">$ zt-workbench verify-audit --db workbench.db</text>
+  <text x="42" y="114" fill="#1a7f37" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13">audit_verification: valid=true | checked_entries=16 | broken_at_seq=null</text>
+
+  <!-- Playbook run rows -->
+  <rect x="42" y="134" width="796" height="46" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <circle cx="60" cy="157" r="4" fill="#9a6700"/>
+  <text x="74" y="161" fill="#1f2328" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5">[INC-2026-089]  revoke_all_sessions     |  awaiting_approval  (HITL gate)</text>
+  <rect x="730" y="146" width="94" height="22" rx="5" fill="#f6f8fa" stroke="#9a6700" stroke-width="1"/>
+  <text x="777" y="161" text-anchor="middle" fill="#9a6700" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">APPROVAL</text>
+
+  <rect x="42" y="190" width="796" height="46" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <circle cx="60" cy="213" r="4" fill="#1a7f37"/>
+  <text x="74" y="217" fill="#1f2328" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5">[OFF-2026-014]  rotate_privileged_keys  |  completed  |  sha256: 8f3a..c91e</text>
+  <rect x="730" y="202" width="94" height="22" rx="5" fill="#f6f8fa" stroke="#1a7f37" stroke-width="1"/>
+  <text x="777" y="217" text-anchor="middle" fill="#1a7f37" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">VERIFIED</text>
+</svg>
